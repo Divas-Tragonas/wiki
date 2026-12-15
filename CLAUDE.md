@@ -133,7 +133,7 @@ reprodueixen un darrere l'altre, com a playphrase.me.
   caduquen) i les hores han de coincidir. Per això no serveixen les transcripcions de `transcripts/`.
 - **D'on surten**: `.github/workflows/frases.yml` mira el canal cada dia i transcriu amb AssemblyAI els vídeos que hi
   falten (`scripts/frases/frases.py`, 3 alhora, uns 15-20 min per partida i, com a «Sessió nova», menys d'1 $ cadascuna) i ho puja
-  directament a `master` (i engega el desplegament). A mà: **Actions → Frases → Run workflow** (un vídeo concret, o
+  directament a `master` (i engega el desplegament). Només avisa quan ha publicat frases noves (un issue «🎙️ Frases: …» assignat als `REVISORS`); si un vídeo no es pot baixar, el workflow no surt en vermell (GitHub enviaria un correu cada dia), només deixa un avís al registre. A mà: **Actions → Frases → Run workflow** (un vídeo concret, o
   com a molt N). Fa servir els mateixos secrets que «Sessió nova»: `ASSEMBLYAI_API_KEY` i, perquè YouTube bloqueja els
   servidors de GitHub, `YTDLP_COOKIES`. Si les galetes donen guerra, des d'una connexió de casa no calen: a la Mac
   mini, seguint `deploy/macmini/FRASES.md` (té un prompt per donar-li a Claude Code allà), o des de qualsevol

@@ -3,6 +3,8 @@
 #
 # Com s'engega:
 #   · sol, cada dia: si el canal té vídeos nous, els transcriu (si no, acaba en un minut sense gastar res);
+#     només avisa (issue als REVISORS) quan n'ha publicat algun; si un vídeo no es pot baixar no surt en vermell
+#     (abans enviava un correu de «Run failed» cada dia), només deixa un avís groc al registre;
 #   · a mà des d'Actions → «Frases» → Run workflow (un vídeo concret, o com a molt N dels que falten).
 # Cada vídeo queda a frases/<id>.json i es puja directament a master (no cal revisar res).
 # Vegeu la secció «Frases» del CLAUDE.md.
@@ -31,6 +33,11 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  issues: write
+
+env:
+  # Qui rep l'avís quan hi ha frases noves (els mateixos que a «Sessió nova»)
+  REVISORS: ${{ vars.REVISORS || 'CarlosChuan,devevalles' }}
 
 jobs:
   frases:
@@ -89,11 +96,17 @@ jobs:
             exit 0
           fi
           n=$(git diff --cached --name-only | wc -l)
+          videos=$(git diff --cached --name-only | sed -n 's|^frases/\(.*\)\.json$|- https://www.youtube.com/watch?v=\1|p')
           git commit -m "Frases: $n vídeo(s) transcrit(s)"
           for i in 1 2 3; do
             if git pull --rebase origin master && git push origin HEAD:master; then
               # un push fet amb el token del workflow no engega altres workflows: la publicació, a mà
               gh workflow run deploy.yml --ref master
+              # l'únic avís: quan sí que hi ha frases noves
+              gh issue create --assignee "$REVISORS" \
+                --title "🎙️ Frases: $n vídeo(s) nou(s) al cercador" \
+                --body "$(printf 'Ja es poden buscar les frases de:\n\n%s\n\nCercador: https://divas-tragonas.github.io/wiki/frases/ (es publica en uns minuts). Podeu tancar aquest issue.' "$videos")" \
+                > /dev/null || true
               exit 0
             fi
             sleep $((i * 10))
@@ -106,6 +119,7 @@ jobs:
 
       - name: Algun vídeo ha fallat
         if: steps.transcriu.outcome == 'failure'
+        # sense «exit 1»: si no, GitHub envia un correu de «Run failed» cada dia pels mateixos vídeos
+        # (p. ex. els de majors d'edat, que sense galetes no es baixen mai)
         run: |
-          echo "::error::Algun vídeo no s'ha pogut transcriure (mira el pas «Transcriu»). Si YouTube no deixa baixar, cal renovar el secret YTDLP_COOKIES. Es torna a provar sol demà."
-          exit 1
+          echo "::warning::Algun vídeo no s'ha pogut transcriure (mira el pas «Transcriu»). Si YouTube no deixa baixar, cal renovar el secret YTDLP_COOKIES. Es torna a provar sol demà."
